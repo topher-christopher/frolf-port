@@ -1,12 +1,8 @@
+import FlightStatus from './FlightStatus';
+import HotFlags, { hotFlags } from './HotFlags';
+import ModeTag from './ModeTag';
+import StatCycler from './StatCycler';
 import { formatScore, rareAces } from '../../game/stats';
-
-const STATUS = {
-  init: 'Scroll to throw 🥏',
-  ready: 'Scroll to throw 🥏',
-  flying: 'In flight… 🥏',
-  resolved: '⬆ Back to tee',
-  parked: '⬆ Tee off at top',
-};
 
 function Stat({ label, short, value, valueClass = 'text-fg' }) {
   return (
@@ -27,65 +23,50 @@ function Stat({ label, short, value, valueClass = 'text-fg' }) {
   );
 }
 
-export default function StatsBar({ run, phase, zen, onToggleZen, mode, roundHoles, roundComplete, roundSaved, onNewRound }) {
-  const onFire = run.currentStreak >= 3;
+export default function StatsBar({ run, phase, result, meterRef, airMode, zen, onToggleZen, mode, roundHoles, roundComplete, roundSaved, onNewRound }) {
   const isRound = mode === 'round';
   const hole = Math.min(run.attempts + 1, roundHoles);
   const nine = run.attempts < roundHoles / 2 ? 'Front 9' : 'Back 9';
-
-  let status;
-  if (isRound && roundComplete) {
-    status = (
-      <button
-        type="button"
-        onClick={onNewRound}
-        className="rounded-full border border-concept/50 bg-concept/15 px-2.5 py-1 font-bold text-concept transition-colors hover:bg-concept/25"
-        title={roundSaved ? 'Start a new round' : 'Your 18 are done — post or share it below'}
-      >
-        {roundSaved ? (
-          <>🏁 New round</>
-        ) : (
-          <>
-            <span className="sm:hidden">🏁 Post round ↓</span>
-            <span className="hidden sm:inline">🏁 Round done · Post it ↓</span>
-          </>
-        )}
-      </button>
-    );
-  } else if (onFire) {
-    status = <span className="inline-flex animate-soft-pulse items-center gap-1 font-bold text-miss">🔥 {run.currentStreak} Streak!</span>;
-  } else {
-    status = <span className="italic text-muted">{STATUS[phase] ?? STATUS.ready}</span>;
-  }
+  const stats = [
+    { label: 'Aces/Albatross', short: 'Aces', value: rareAces(run), valueClass: 'text-cash' },
+    { label: 'Birdies', value: run.birdies, valueClass: 'text-concept' },
+    { label: 'Pars', value: run.pars },
+    { label: 'Bogeys', value: run.bogeys, valueClass: 'text-miss' },
+    ...(run.doubleBogeys > 0 ? [{ label: 'Doubles', value: run.doubleBogeys, valueClass: 'text-miss' }] : []),
+  ];
 
   return (
-    <div className="relative flex h-hud-bar items-center gap-3 border-b-2 border-line bg-panel px-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.3)] sm:px-5">
-      <div className="shrink-0 text-xs sm:text-sm" aria-live="polite">
-        {status}
-      </div>
+    <div className="relative flex h-hud-bar items-center gap-2 border-b-2 border-line bg-panel px-2 sm:gap-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.3)] sm:px-5">
+      <FlightStatus
+        phase={phase}
+        result={result}
+        meterRef={meterRef}
+        zen={zen}
+        roundComplete={isRound && roundComplete}
+        roundSaved={roundSaved}
+        onNewRound={onNewRound}
+      />
 
-      {/* ml-auto (not justify-end) so overflow scrolls instead of clipping the start */}
-      <dl className="no-scrollbar flex min-w-0 flex-1 items-center gap-x-3 overflow-x-auto whitespace-nowrap text-xs text-muted sm:text-sm">
-        <div className="ml-auto" />
-        {isRound ? (
-          <div className="flex items-baseline gap-1" title={nine}>
-            <dt>Hole:</dt>
-            <dd className="font-bold tabular-nums text-fg">
-              {roundComplete ? roundHoles : hole}/{roundHoles}
-            </dd>
-          </div>
-        ) : (
-          <div className="flex items-baseline gap-1">
-            <dt title="Endless mode">∞ Throws:</dt>
-            <dd className="font-bold tabular-nums text-fg">{run.attempts}</dd>
-          </div>
-        )}
+      {/* Hole / throw count: visible at every width. */}
+      <dl className="ml-auto shrink-0 whitespace-nowrap text-xs text-muted sm:text-sm">
+        <div className="flex flex-col items-center gap-0.5 md:flex-row md:items-baseline md:gap-1" title={isRound ? nine : 'Driving Range'}>
+          <dt className="text-[0.6rem] uppercase leading-none tracking-wide md:text-sm md:normal-case md:leading-normal md:tracking-normal">
+            {isRound ? 'Hole' : 'Throws'}
+            <span className="hidden md:inline">:</span>
+          </dt>
+          <dd className="font-bold leading-none tabular-nums text-fg md:leading-normal">
+            {isRound ? `${roundComplete ? roundHoles : hole}/${roundHoles}` : run.attempts}
+          </dd>
+        </div>
+      </dl>
+
+      <StatCycler stats={stats} />
+
+      <dl className="no-scrollbar hidden min-w-0 items-center gap-x-3 overflow-x-auto whitespace-nowrap text-sm text-muted md:flex">
         <span aria-hidden="true" className="opacity-40">|</span>
-        <Stat label="Aces/Albatross" short="Aces" value={rareAces(run)} valueClass="text-cash" />
-        <Stat label="Birdies" value={run.birdies} valueClass="text-concept" />
-        <Stat label="Pars" value={run.pars} />
-        <Stat label="Bogeys" value={run.bogeys} valueClass="text-miss" />
-        {run.doubleBogeys > 0 && <Stat label="Doubles" value={run.doubleBogeys} valueClass="text-miss" />}
+        {stats.map((st) => (
+          <Stat key={st.label} {...st} />
+        ))}
       </dl>
 
       <span
@@ -94,6 +75,9 @@ export default function StatsBar({ run, phase, zen, onToggleZen, mode, roundHole
       >
         ({formatScore(run.score)})
       </span>
+
+      <HotFlags flags={hotFlags(run)} />
+      <ModeTag mode={mode} airMode={airMode} />
 
       <button
         type="button"

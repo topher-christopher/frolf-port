@@ -5,6 +5,7 @@ const PREFIX = 'frolf:v1:';
 
 export const STORAGE_KEYS = {
   runs: 'runs', // { round, endless } — one in-progress run per mode
+  history: 'history', // last few finished/replaced runs, newest first
   mode: 'mode', // 'round' | 'endless'
   leaderboard: 'leaderboard',
   unlockedDiscs: 'unlockedDiscs',

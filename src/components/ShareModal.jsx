@@ -3,7 +3,7 @@ import { prettyUrl, siteUrl } from '../lib/siteUrl';
 import { formatScore } from '../game/stats';
 import { SITE } from '../data/site';
 
-/** Preview + share/download the generated card for a round or endless run. */
+/** Preview + share/download the generated card for a round or Driving Range run. */
 export default function ShareModal({ summary, renderOptions, onClose }) {
   const [card, setCard] = useState({ status: 'rendering', url: null, blob: null });
   const [copied, setCopied] = useState(false);
@@ -42,10 +42,12 @@ export default function ShareModal({ summary, renderOptions, onClose }) {
   }, [onClose]);
 
   const isRound = summary.mode === 'round';
-  const filename = `topher-golf-${summary.courseName.toLowerCase().replace(/\s+/g, '-')}-${isRound ? 'round' : 'endless'}-${formatScore(summary.score)}.png`;
-  const message = isRound
+  const filename = `topher-golf-${summary.courseName.toLowerCase().replace(/\s+/g, '-')}-${isRound ? 'round' : 'driving-range'}-${formatScore(summary.score)}.png`;
+  const rare = [summary.treeKickAces > 0 && 'TREE KICK ACE', summary.waterSkipAces > 0 && 'WATER SKIP ACE'].filter(Boolean).join(' and a ');
+  const recap = isRound
     ? `I shot ${formatScore(summary.score)} (${summary.strokes}) on ${summary.courseName}${summary.attempts < summary.roundHoles ? ` thru ${summary.attempts}` : ''} in ${SITE.game} 🥏 Think you can beat it?`
-    : `${summary.attempts} throws, ${formatScore(summary.score)} on ${summary.courseName} in ${SITE.game} endless mode 🥏 Think you can beat it?`;
+    : `${summary.attempts} throw${summary.attempts === 1 ? '' : 's'}, ${formatScore(summary.score)} on ${summary.courseName} in ${SITE.game} Driving Range mode 🥏 Think you can beat it?`;
+  const message = rare ? `I hit a super rare ${rare}! ${recap}` : recap;
 
   const file = card.blob ? new File([card.blob], filename, { type: 'image/png' }) : null;
   const canNativeShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });

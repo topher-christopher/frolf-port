@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import RunCard from './dashboard/RunCard';
+import RunHistory from './dashboard/RunHistory';
 import RecordBox from './dashboard/RecordBox';
 import Leaderboard from './dashboard/Leaderboard';
 import { computeRecords, rankEntries } from '../game/stats';
 
 const BOARDS = [
   { id: 'round', label: 'Rounds · 18' },
-  { id: 'endless', label: 'Endless ∞' },
+  { id: 'endless', label: 'Driving Range' },
 ];
 
 function PausedOverlay() {
@@ -66,7 +67,7 @@ export default function CourseDashboard({ game, paused, zen, trackEndRef, onShar
         <div className="rounded-xl border-2 border-line bg-ink p-5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.5)] sm:p-6">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
             <h3 className="font-display text-2xl font-bold text-accent sm:text-3xl">🏆 {hole.name} Leaderboard</h3>
-            <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs font-semibold" role="tablist" aria-label="Leaderboard">
+            <div className="flex w-full rounded-lg border border-line bg-panel p-0.5 text-xs font-semibold sm:w-auto" role="tablist" aria-label="Leaderboard">
               {BOARDS.map((b) => (
                 <button
                   key={b.id}
@@ -74,7 +75,7 @@ export default function CourseDashboard({ game, paused, zen, trackEndRef, onShar
                   role="tab"
                   aria-selected={board === b.id}
                   onClick={() => setBoard(b.id)}
-                  className={`rounded-md px-3 py-1.5 transition-colors ${board === b.id ? 'bg-line text-fg' : 'text-muted hover:text-fg'}`}
+                  className={`flex-1 whitespace-nowrap rounded-md px-3 py-2.5 transition-colors sm:flex-none ${board === b.id ? 'bg-line text-fg' : 'text-muted hover:text-fg'}`}
                 >
                   {b.label}
                 </button>
@@ -85,14 +86,14 @@ export default function CourseDashboard({ game, paused, zen, trackEndRef, onShar
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div>
               <h4 className="mb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-muted">Course Records</h4>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${records.length % 6 === 1 ? '[&>*:first-child]:col-span-full' : ''}`}>
                 {records.map((r) => (
                   <RecordBox key={r.def.id} record={r} />
                 ))}
               </div>
             </div>
             <div>
-              <h4 className="mb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-muted">{board === 'round' ? 'Best rounds' : 'Best endless runs'}</h4>
+              <h4 className="mb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-muted">{board === 'round' ? 'Best rounds' : 'Best range sessions'}</h4>
               <Leaderboard board={board} entries={boardEntries} status={leaderboard.status} highlightId={highlightId} onShare={onShare} />
             </div>
           </div>
@@ -100,6 +101,15 @@ export default function CourseDashboard({ game, paused, zen, trackEndRef, onShar
 
         {/* The throw's scroll track ends at the bottom of this card. */}
         <RunCard ref={trackEndRef} game={game} onShare={() => onShare(run)} />
+
+        <RunHistory
+          history={game.history.filter((e) => e.holeId === hole.id)}
+          onShare={onShare}
+          canPost={game.canPostFromHistory}
+          onPost={game.postFromHistory}
+          playerName={game.playerName}
+          onNameChange={game.setPlayerName}
+        />
       </div>
     </section>
   );

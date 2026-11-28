@@ -66,7 +66,13 @@ export function buildFlight(scene, spec) {
       const water = spots.riverSkip;
       const bank = spots.farBank;
       splash = { x: water.x, y: water.y, at: 0.55 };
-      segs.push(arc(0, 0.55, release, water, h.short), arc(0.55, 0.8, water, bank, h.skip), settle(0.8, 1, bank, { x: bank.x + 6, y: bank.y }));
+      segs.push(arc(0, 0.55, release, water, h.short));
+      if (spec.ace) {
+        inBasket = true;
+        segs.push(arc(0.55, 0.92, water, chains, h.drive), settle(0.92, 1, chains, tray));
+      } else {
+        segs.push(arc(0.55, 0.8, water, bank, h.skip), settle(0.8, 1, bank, { x: bank.x + 6, y: bank.y }));
+      }
       break;
     }
 

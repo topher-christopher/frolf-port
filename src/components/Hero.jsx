@@ -167,8 +167,8 @@ export default function Hero({ onLogoClick }) {
     >
       <div className="hero-scanlines pointer-events-none absolute inset-0" aria-hidden="true" />
 
-      {/* Bounce area (the subtext strip below stays clear) */}
-      <div ref={areaRef} className="absolute inset-x-3 bottom-[68px] top-3 sm:inset-x-6 sm:bottom-[76px] sm:top-5">
+      {/* Bounce area: the whole banner. The subtext layer sits on top of it. */}
+      <div ref={areaRef} className="absolute inset-0">
         <h1 className="m-0">
           <button
             ref={logoRef}
@@ -194,13 +194,13 @@ export default function Hero({ onLogoClick }) {
         </h1>
       </div>
 
-      <div className="absolute inset-x-0 bottom-4 px-4 text-center sm:bottom-5">
+      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 px-4 text-center [text-shadow:0_1px_3px_#0f172a,0_0_10px_#0f172a] sm:bottom-5">
         <p className="blink font-pixel text-[0.55rem] tracking-[0.2em] text-fg/80 sm:text-[0.62rem]" aria-hidden="true">
           SCROLL TO TEE OFF ▼
         </p>
-        <p className="mt-2 text-xs text-muted sm:text-sm">
+        <p className="mx-auto mt-2 w-fit rounded-full bg-black/60 px-3 py-1 text-[0.6rem] text-muted/80 [text-shadow:none] sm:text-[0.7rem]">
           {SITE.tagline.replace(/topher$/, '')}
-          <span className="font-semibold text-fg">topher</span> · PDGA #{SITE.pdga}
+          <span className="font-semibold text-fg/80">topher</span> #{SITE.pdga}
         </p>
       </div>
     </section>

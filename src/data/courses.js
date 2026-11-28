@@ -20,7 +20,7 @@ export const RESULTS = {
 
 // --- Course 1 ------------------------------------------------------------------
 // One hole layout played as a round: Round mode = 18 throws (front 9 + back 9,
-// each throw is one par-3 hole), Endless mode = throw forever.
+// each throw is one par-3 hole), Driving Range (id `endless`) = throw forever.
 // Scene coordinates are pixels in the course art (3000×300, origin top-left).
 // Layout in the art: tee pad x 0–185 → tee pines x 265–420 (first available) →
 // river water x 1040–1180 & 1300–1400 → river pine x 1405–1560 →
@@ -133,6 +133,7 @@ const COURSE_1 = {
     { id: 'bestRound', label: 'Best Round', icon: '🏆', tone: 'sky', modes: ['round'], lowest: true, metric: (e) => e.golfScore, format: 'score' },
     { id: 'throws', label: 'Most Throws', icon: '🥏', tone: 'slate', modes: ['endless'], metric: (e) => e.attempts },
     { id: 'treeKickAces', label: 'Tree Kick Aces', icon: '🎯', tone: 'emerald', legendary: true, metric: (e) => e.treeKickAces },
+    { id: 'waterSkipAces', label: 'Water Skip Aces', icon: '🌊', tone: 'sky', legendary: true, metric: (e) => e.waterSkipAces },
     { id: 'streak', label: 'Birdie Streak', icon: '🔥', tone: 'red', metric: (e) => e.bestStreak },
     { id: 'bogeys', label: 'Most Bogeys', icon: '🗑️', tone: 'stone', metric: (e) => (e.bogeys || 0) + (e.doubleBogeys || 0) },
     { id: 'aces', label: 'Most Aces', icon: '🎯', tone: 'amber', metric: (e) => e.aces },
@@ -176,6 +177,7 @@ const COURSE_1 = {
         kind: 'water',
         chance: { driver: 0.04, mid: 0.06, putter: 0.09 },
         results: [
+          { weight: 0.02, result: 'waterSkipAce', flight: { type: 'skip', ace: true }, text: '🌊🥏 Skipped off the river and straight into the chains! WATER SKIP ACE! (-2)' },
           { weight: 0.15, result: 'par', scramble: true, flight: { type: 'skip' }, text: '💦🥏 Skipped off the river and up onto the far bank! Scrambled to C1 for Par. (E)' },
           { weight: 0.55, result: 'bogey', flight: { type: 'water', spot: 'river' }, text: '💦 Came up short and splashed into the river. Good drop zone putt for Bogey (+1).' },
           { weight: 'rest', result: 'doubleBogey', flight: { type: 'water', spot: 'river' }, text: '💦 Splash! Into the river, and the drop zone putt missed too. Double Bogey (+2).' },

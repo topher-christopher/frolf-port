@@ -19,7 +19,7 @@ export default function Leaderboard({ board, entries, status, highlightId, onSha
         {status === 'error' && <li className="py-5 text-center text-sm italic text-miss">Couldn&rsquo;t load the leaderboard.</li>}
         {status === 'ready' && entries.length === 0 && (
           <li className="py-5 text-center italic text-muted">
-            {isRound ? 'No rounds posted yet. Finish 18 and be the first!' : 'No endless runs yet. Be the first!'}
+            {isRound ? 'No rounds posted yet. Finish 18 and be the first!' : 'No Driving Range runs yet. Be the first!'}
           </li>
         )}
         {entries.map((entry, idx) => {

@@ -1,4 +1,4 @@
-// Pure helpers for runs (Round of 18 / Endless), leaderboard entries,
+// Pure helpers for runs (Round of 18 / Driving Range), leaderboard entries,
 // course records and share-card summaries.
 
 export const MODES = ['round', 'endless'];
@@ -103,6 +103,12 @@ export function toLeaderboardEntry(run, { name, holeId, par = 3 }) {
   };
 }
 
+/** How many replaced runs stay shareable on this device. */
+export const HISTORY_LIMIT = 5;
+
+/** Newest first, capped. `entry` is a leaderboard-shaped snapshot of a run. */
+export const addToHistory = (history, entry) => [entry, ...history.filter((e) => e.id !== entry.id)].slice(0, HISTORY_LIMIT);
+
 /** Lowest score first; ties broken by more aces. */
 export function rankEntries(entries) {
   return [...entries].sort((a, b) => {
@@ -151,6 +157,7 @@ export function toShareSummary(source, { name, courseName, par = 3, roundHoles =
     card: mode === 'round' ? source.card || [] : [],
     aces: rareAces(source),
     treeKickAces: source.treeKickAces || 0,
+    waterSkipAces: source.waterSkipAces || 0,
     birdies: source.birdies || 0,
     pars: source.pars || 0,
     bogeys: source.bogeys || 0,

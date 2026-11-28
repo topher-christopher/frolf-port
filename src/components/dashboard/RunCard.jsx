@@ -7,8 +7,8 @@ import { SITE } from '../../data/site';
 
 const TABS = [
   { id: 'round', label: 'Round · 18', hint: '18 throws, front 9 + back 9. Ranked on the Rounds board.' },
-  { id: 'endless', label: 'Endless ∞', hint: 'Zen-style: throw forever, chase aces. Ranked on the Endless board.' },
-  { id: 'bag', label: '🎒 Bag', hint: 'Choose your disc' },
+  { id: 'endless', label: 'Driving Range', hint: 'Zen-style: throw forever, chase aces. Ranked on the Driving Range board.' },
+  { id: 'bag', label: 'Bag', hint: 'Choose your disc' },
 ];
 
 function Tile({ label, value, tone = 'text-fg' }) {
@@ -27,7 +27,7 @@ const secondaryBtn =
 
 /**
  * The scorecard box (bottom of the page): game mode tabs + Bag tab, score,
- * 18-hole card / endless stats, post + share. The throw's scroll track ends
+ * 18-hole card / range stats, post + share. The throw's scroll track ends
  * at the bottom of this card.
  */
 const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
@@ -82,10 +82,10 @@ const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
 
   let helper;
   if (isRound && !roundComplete) helper = 'Finish all 18 to post to the Rounds board.';
-  else if (isRound && run.saved) helper = 'Round posted. Share it, or start a new round.';
+  else if (isRound && run.saved) helper = 'Round posted. Share it, or start a new round (it stays in Recent runs).';
   else if (!nameOk && (roundComplete || (!isRound && run.attempts > 0))) helper = 'Add your name to post.';
   else if (isRound) helper = 'Round complete! Post it to the Rounds board.';
-  else helper = 'Posting adds this run to the Endless board and starts a fresh one.';
+  else helper = 'Posting adds this run to the Driving Range board and starts a fresh one. Share it later from Recent runs.';
 
   const posted = isRound && run.saved;
 
@@ -96,10 +96,10 @@ const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
           <p className="font-pixel text-[0.55rem] tracking-[0.2em] text-muted">{SITE.game}</p>
           <h3 className="mt-1.5 font-display text-2xl font-bold text-accent">⛳ {hole.name}</h3>
           <p className="mt-0.5 text-xs text-muted sm:text-sm">
-            Par {hole.par} · {hole.distance.replace('ft', ' ft')} · 🌬️ {hole.wind.replace('mph', ' mph')}
+            Par {hole.par} · {hole.distance.replace('ft', ' ft')} · {hole.wind.replace('mph', ' mph')}
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs font-semibold" role="tablist" aria-label="Scorecard">
+        <div className="flex w-full rounded-lg border border-line bg-panel p-0.5 text-xs font-semibold sm:w-auto" role="tablist" aria-label="Scorecard">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -108,7 +108,7 @@ const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
               aria-selected={activeTab === t.id}
               title={t.hint}
               onClick={() => pickTab(t.id)}
-              className={`rounded-md px-3 py-1.5 transition-colors ${
+              className={`flex-1 whitespace-nowrap rounded-md px-3 py-2.5 transition-colors sm:flex-none ${
                 activeTab === t.id ? (t.id === 'bag' ? 'bg-line text-fg' : 'bg-accent text-ink') : 'text-muted hover:text-fg'
               }`}
             >
@@ -148,7 +148,7 @@ const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
           </div>
 
           <div className="order-first lg:order-2">
-            <p className="text-xs uppercase tracking-[0.16em] text-muted">{isRound ? 'Your round' : 'Your endless run'}</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-muted">{isRound ? 'Your round' : 'Your range session'}</p>
             <div className="mb-4 mt-1 flex items-end gap-3">
               <span className={`font-display text-6xl font-bold leading-none tabular-nums ${scoreTone(run.score)}`}>{formatScore(run.score)}</span>
               <span className="pb-1 text-sm text-muted">{subline}</span>
@@ -188,7 +188,7 @@ const RunCard = forwardRef(function RunCard({ game, onShare }, ref) {
                 {run.attempts > 0 && (
                   <ConfirmButton
                     label={isRound ? (roundComplete ? 'New round' : 'Restart round') : 'Reset run'}
-                    confirmLabel={isRound && roundComplete && !run.saved ? 'Discard unposted round?' : 'Tap again to confirm'}
+                    confirmLabel={isRound && roundComplete && !run.saved ? 'Start new? Post later in Recent runs' : 'Tap again to confirm'}
                     needsConfirm={!(isRound && run.saved)}
                     onConfirm={resetRun}
                     className={`rounded-md border px-2.5 py-1 font-semibold transition-colors ${

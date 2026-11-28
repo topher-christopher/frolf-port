@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Sprite from './Sprite';
 import StatsBar from './hud/StatsBar';
-import OutcomeToast from './hud/OutcomeToast';
+import { hotFlags } from './hud/HotFlags';
+import OutcomeToast, { TOAST_SECONDS } from './hud/OutcomeToast';
 import { BasketArt, BirdArt, FelonArt, GolferArt, SceneBackdrop } from './hud/art';
 import { asset } from '../lib/asset';
 import { useFirstAvailable } from '../hooks/useImageStatus';
@@ -180,6 +181,7 @@ export default function ScrollGameHUD({
   const burstRef = useRef(null);
   const splashRef = useRef(null);
   const basketRef = useRef(null);
+  const meterRef = useRef(null);
   const layoutRef = useRef(null);
   const scheduleRef = useRef(() => {});
   const engine = useRef({ phase: 'init', flight: null, result: null, p: 0, inactive: false, cache: {} });
@@ -191,6 +193,7 @@ export default function ScrollGameHUD({
   const [layout, setLayout] = useState(null);
   const [phase, setPhase] = useState('init');
   const [throwDisc, setThrowDisc] = useState(null);
+  const [airMode, setAirMode] = useState(null);
   const [fx, setFx] = useState({ impact: null, splash: null });
   const [pop, setPop] = useState(null);
   const [toastOn, setToastOn] = useState(false);
@@ -262,6 +265,7 @@ export default function ScrollGameHUD({
         e.flight = buildFlight(h.scene, e.result.flight);
         setFx({ impact: e.flight.impact, splash: e.flight.splash });
         setThrowDisc(d);
+        setAirMode(e.result.mode);
         go('flying');
       }
       if (e.phase === 'flying' && p >= TIMING.resolve) {
@@ -292,6 +296,17 @@ export default function ScrollGameHUD({
       if (c.frame !== frame && golferRef.current) {
         c.frame = frame;
         golferRef.current.dataset.frame = String(frame);
+      }
+
+      // Flight meter in the stats bar: fills toward the score, drains on the
+      // walk back to the tee. Cached on the node, which can remount.
+      const meter = meterRef.current;
+      if (meter) {
+        const fill = Math.round(clamp((p - TIMING.release) / (TIMING.resolve - TIMING.release), 0, 1) * 500) / 500;
+        if (meter.__fill !== fill) {
+          meter.__fill = fill;
+          meter.style.transform = `scaleX(${fill})`;
+        }
       }
 
       // Disc position in art coordinates.
@@ -429,7 +444,7 @@ export default function ScrollGameHUD({
       return undefined;
     }
     setToastOn(true);
-    const id = setTimeout(() => setToastOn(false), 5200);
+    const id = setTimeout(() => setToastOn(false), TOAST_SECONDS * 1000);
     return () => clearTimeout(id);
   }, [lastThrow]);
 
@@ -575,6 +590,9 @@ export default function ScrollGameHUD({
       <StatsBar
         run={run}
         phase={phase}
+        result={lastThrow}
+        airMode={phase === 'flying' ? airMode : null}
+        meterRef={meterRef}
         zen={zen}
         onToggleZen={onToggleZen}
         mode={mode}
@@ -583,7 +601,7 @@ export default function ScrollGameHUD({
         roundSaved={roundSaved}
         onNewRound={onNewRound}
       />
-      <OutcomeToast result={lastThrow} visible={toastOn && !paused && !zen} />
+      <OutcomeToast result={lastThrow} visible={toastOn && !paused && !zen} lowered={hotFlags(run).length > 1} />
     </header>
   );
 }

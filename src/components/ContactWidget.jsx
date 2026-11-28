@@ -18,7 +18,9 @@ export default function ContactWidget() {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
+    // The wrapper is as big as the hidden panel, so it must not take clicks;
+    // only the button and the open panel do.
+    <div ref={rootRef} className="pointer-events-none fixed bottom-3 right-3 z-50 sm:bottom-5 sm:right-5 flex flex-col items-end gap-2.5">
       <div
         id="contact-panel"
         className={`w-[280px] origin-bottom-right rounded-xl border border-line bg-panel p-5 shadow-[0_10px_25px_rgba(0,0,0,0.5)] transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] ${
@@ -44,7 +46,7 @@ export default function ContactWidget() {
         aria-expanded={open}
         aria-controls="contact-panel"
         aria-label={open ? 'Close contact panel' : 'Contact Topher'}
-        className={`grid h-14 w-14 place-items-center rounded-full text-2xl shadow-[0_4px_15px_rgba(0,0,0,0.3)] transition-colors ${
+        className={`pointer-events-auto grid h-12 w-12 place-items-center rounded-full text-xl sm:h-14 sm:w-14 sm:text-2xl shadow-[0_4px_15px_rgba(0,0,0,0.3)] transition-colors ${
           open ? 'bg-line text-fg' : 'bg-accent text-ink hover:bg-sky-300'
         }`}
       >

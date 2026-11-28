@@ -4,7 +4,7 @@ import { DEFAULT_HOLE_ID, HOLES, getHole } from '../data/courses';
 import { FEATURES } from '../data/site';
 import { STORAGE_KEYS } from '../lib/storage';
 import { playChains } from '../lib/sfx';
-import { MODES, applyThrow, emptyRun, toLeaderboardEntry } from '../game/stats';
+import { HISTORY_LIMIT, MODES, addToHistory, applyThrow, emptyRun, toLeaderboardEntry } from '../game/stats';
 import { usePersistentState } from './usePersistentState';
 import { useLeaderboard } from './useLeaderboard';
 
@@ -14,7 +14,8 @@ import { useLeaderboard } from './useLeaderboard';
  *
  *  • Round mode — 18 throws (front 9 + back 9). Throwing locks once the card
  *    is full; only complete rounds can be posted to the Rounds board.
- *  • Endless mode — throw forever; post any time to the Endless board.
+ *  • Driving Range (id 'endless', kept so saved data still loads) — throw
+ *    forever; post any time to the Driving Range board.
  */
 export function useDiscGolfGame() {
   const hole = getHole(DEFAULT_HOLE_ID);
@@ -34,6 +35,10 @@ export function useDiscGolfGame() {
     return { round: fix('round'), endless: fix('endless') };
   });
   const run = runs[mode];
+
+  const [history, setHistory] = usePersistentState(STORAGE_KEYS.history, [], (saved) =>
+    Array.isArray(saved) ? saved.filter((e) => e && typeof e.attempts === 'number').slice(0, HISTORY_LIMIT) : undefined,
+  );
 
   const [unlockedIds, setUnlockedIds] = usePersistentState(STORAGE_KEYS.unlockedDiscs, [], (saved) =>
     Array.isArray(saved) ? saved.filter((id) => SECRET_DISCS[id]) : undefined,
@@ -113,41 +118,86 @@ export function useDiscGolfGame() {
   const nameOk = playerName.trim().length > 0;
   const canSave = nameOk && !run.saved && (mode === 'round' ? roundComplete : run.attempts > 0);
 
+  /** Snapshot a run that's about to be replaced, so its card can still be shared. */
+  const archiveRun = useCallback(
+    (finished, posted) => {
+      if (!finished.attempts) return;
+      const entry = {
+        ...toLeaderboardEntry(finished, { name: playerName, holeId: hole.id, par: hole.par }),
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        posted,
+      };
+      setHistory((prev) => addToHistory(prev, entry));
+    },
+    [playerName, hole, setHistory],
+  );
+
+  /** Course unlocks and achievement discs earned by a run once it's posted. */
+  const grantRewards = useCallback(
+    (posted) => {
+      const earned = HOLES.filter(
+        (h) =>
+          h.unlock?.afterHole === hole.id &&
+          !unlockedHoles.includes(h.id) &&
+          posted.score <= h.unlock.maxScore &&
+          posted.attempts >= (h.unlock.minThrows ?? 0),
+      );
+      if (earned.length) {
+        setUnlockedHoles((prev) => [...new Set([...prev, ...earned.map((h) => h.id)])]);
+        earned
+          .filter((h) => h.visible && FEATURES.courseSwitcher)
+          .forEach((h) => setTimeout(() => pushNotice({ title: h.unlock.title, text: h.unlock.text }), 1000));
+      }
+      (hole.achievements ?? [])
+        .filter((a) => a.check(posted))
+        .forEach((a) => setTimeout(() => unlockDisc(a.discId, a.title), 1500));
+    },
+    [hole, unlockedHoles, setUnlockedHoles, pushNotice, unlockDisc],
+  );
+
+  /** Recent runs that were never posted; rounds need all 18. */
+  const canPostFromHistory = (entry) => !entry.posted && entry.attempts > 0 && (entry.mode !== 'round' || entry.attempts >= roundHoles);
+
+  const posting = useRef(new Set()); // guards against a double tap
+  const postFromHistory = async (id) => {
+    const entry = history.find((e) => e.id === id);
+    const name = (entry?.name || playerName).trim().slice(0, 15);
+    if (!entry || !name || !canPostFromHistory(entry) || posting.current.has(id)) return;
+    posting.current.add(id);
+    try {
+      const { id: _historyId, posted: _posted, ...run } = entry;
+      await leaderboard.submit({ ...run, name });
+      setHistory((prev) => prev.map((e) => (e.id === id ? { ...e, name, posted: true } : e)));
+      grantRewards({ ...entry, score: entry.golfScore });
+    } finally {
+      posting.current.delete(id);
+    }
+  };
+
   const saveRun = useCallback(async () => {
     if (!canSave) return null;
     const entry = toLeaderboardEntry(run, { name: playerName, holeId: hole.id, par: hole.par });
     const saved = await leaderboard.submit(entry);
 
-    const earned = HOLES.filter(
-      (h) =>
-        h.unlock?.afterHole === hole.id &&
-        !unlockedHoles.includes(h.id) &&
-        run.score <= h.unlock.maxScore &&
-        run.attempts >= (h.unlock.minThrows ?? 0),
-    );
-    if (earned.length) {
-      setUnlockedHoles((prev) => [...new Set([...prev, ...earned.map((h) => h.id)])]);
-      earned
-        .filter((h) => h.visible && FEATURES.courseSwitcher)
-        .forEach((h) => setTimeout(() => pushNotice({ title: h.unlock.title, text: h.unlock.text }), 1000));
-    }
-    (hole.achievements ?? [])
-      .filter((a) => a.check(run))
-      .forEach((a) => setTimeout(() => unlockDisc(a.discId, a.title), 1500));
+    grantRewards(run);
 
     // A posted round stays on screen (to share) until "New round";
-    // an endless run resets right away.
+    // a range run resets right away.
     if (mode === 'round') updateRun('round', (prev) => ({ ...prev, saved: true }));
-    else updateRun('endless', () => emptyRun(hole.id, 'endless'));
+    else {
+      archiveRun(run, true);
+      updateRun('endless', () => emptyRun(hole.id, 'endless'));
+    }
     setLastThrow(null);
     return saved;
-  }, [canSave, run, mode, playerName, hole, leaderboard, unlockedHoles, setUnlockedHoles, pushNotice, unlockDisc, updateRun]);
+  }, [canSave, run, mode, playerName, hole, leaderboard, grantRewards, updateRun, archiveRun]);
 
   /** Start a fresh run in the current mode (round: new round / restart). */
   const resetRun = useCallback(() => {
+    archiveRun(run, !!run.saved);
     updateRun(mode, () => emptyRun(hole.id, mode));
     setLastThrow(null);
-  }, [mode, hole.id, updateRun]);
+  }, [run, mode, hole.id, updateRun, archiveRun]);
 
   return {
     hole,
@@ -157,6 +207,9 @@ export function useDiscGolfGame() {
     roundComplete,
     canThrow,
     run,
+    history,
+    canPostFromHistory,
+    postFromHistory,
     bag,
     selectedDisc,
     selectDisc: setSelectedId,

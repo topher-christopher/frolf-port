@@ -7,7 +7,7 @@ export default function DiscBag({ hole, bag, selected, onSelect, hiddenFound, hi
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
-          Pick a disc, then scroll up to throw it{mode ? ` (${mode === 'round' ? 'Round · 18' : 'Endless'} mode)` : ''}.
+          Pick a disc, then scroll up to throw it{mode ? ` (${mode === 'round' ? 'Round · 18' : 'Driving Range'} mode)` : ''}.
         </p>
         <span className="rounded-full border border-concept/30 bg-concept/10 px-2 py-1 text-xs font-bold text-concept">
           Hidden Discs: {hiddenFound}/{hiddenTotal} 🤫
